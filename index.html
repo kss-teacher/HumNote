@@ -1186,8 +1186,8 @@
       // YIN PITCH DETECTOR (1024-Sample Window + Continuity Prior)
       // ========================================================================
       function detectPitchYIN(buf, sampleRate, prevFreq = -1, isTuner = false) {
-        const minFreq = isTuner ? 38 : 75;
-        const maxFreq = isTuner ? 1200 : 950;
+        const minFreq = isTuner ? 38 : 85;
+        const maxFreq = isTuner ? 1200 : 680;
         const minTau = Math.max(2, Math.floor(sampleRate / maxFreq));
         const maxTau = Math.min(Math.floor(buf.length / 2) - 1, Math.floor(sampleRate / minFreq));
         const winSize = Math.min(1024, buf.length - maxTau - 1);
@@ -1382,7 +1382,7 @@
             }
 
             const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, state.lastValidFreq, false) : { freq: -1, clarity: 0 };
-            const validVocal = state.gateOpen && res.freq >= 75 && res.freq <= 950 && res.clarity >= 0.72;
+            const validVocal = state.gateOpen && res.freq >= 85 && res.freq <= 680 && res.clarity >= 0.72;
             const obsFreq = validVocal ? res.freq : -1;
             const obsMidiFloat = validVocal ? freqToMidiFloat(obsFreq) : -1;
             if (validVocal) state.lastValidFreq = obsFreq;
@@ -1456,7 +1456,7 @@
         return frames;
       }
 
-      function runPitchViterbiOnVoicedChunk(voicedFrames) {
+      function runPitchViterbiOnVoicedChunk(voicedFrames, prevChunkMidi = -1) {
         const N = voicedFrames.length;
         if (N === 0) return [];
         const MIN_MIDI = 36, MAX_MIDI = 84, S = MAX_MIDI - MIN_MIDI + 1;
@@ -1483,7 +1483,14 @@
 
         const f0 = voicedFrames[0];
         for (let s = 0; s < S; s += 1) {
-          dpPrev[s] = emissionScore(f0.midiFloat, MIN_MIDI + s, f0.clarity);
+          const curMidi = MIN_MIDI + s;
+          let initBonus = 0;
+          if (prevChunkMidi >= 0) {
+            const gap = Math.abs(curMidi - prevChunkMidi);
+            if (gap <= 7) initBonus = 1.4 - gap * 0.12;
+            else if (gap >= 10) initBonus = -3.8;
+          }
+          dpPrev[s] = emissionScore(f0.midiFloat, curMidi, f0.clarity) + initBonus;
           backPtr[s] = s;
         }
 
@@ -1514,6 +1521,38 @@
           cur = backPtr[t * S + cur];
         }
         return Array.from(out);
+      }
+
+      function foldSegmentOctaves(segments) {
+        const notes = segments.filter((s) => !s.isRest);
+        if (notes.length < 2) return segments;
+
+        // Compute duration-weighted median MIDI as the song's true vocal center
+        const sorted = notes.slice().sort((a, b) => a.midi - b.midi);
+        const totalDur = sorted.reduce((a, s) => a + s.durMs, 0);
+        let acc = 0, medianMidi = sorted[Math.floor(sorted.length / 2)].midi;
+        for (let i = 0; i < sorted.length; i += 1) {
+          acc += sorted[i].durMs;
+          if (acc >= totalDur * 0.5) { medianMidi = sorted[i].midi; break; }
+        }
+
+        let prevMidi = -1;
+        return segments.map((seg) => {
+          if (seg.isRest) return seg;
+          let m = seg.midi;
+          const refMidi = prevMidi >= 0 ? prevMidi : medianMidi;
+          if (Math.abs(m - refMidi) >= 10 || Math.abs(m - medianMidi) >= 11) {
+            const cands = [m, m - 12, m + 12, m - 24, m + 24].filter((c) => c >= 36 && c <= 84);
+            let best = m, bestCost = Infinity;
+            cands.forEach((c) => {
+              const cost = (prevMidi >= 0 ? Math.abs(c - prevMidi) * 1.15 : 0) + Math.abs(c - medianMidi) * 0.85;
+              if (cost < bestCost) { bestCost = cost; best = c; }
+            });
+            m = best;
+          }
+          prevMidi = m;
+          return { ...seg, midi: m };
+        });
       }
 
       function quantizeDurationToEighthGrid(durMs) {
@@ -1625,6 +1664,7 @@
         const rawSegs = [];
         const beatMs = 60000 / Math.max(30, state.metroBpm || 100);
         let idx = 0;
+        let prevChunkLastMidi = -1;
 
         while (idx < bridged.length) {
           if (!bridged[idx].voiced) {
@@ -1641,7 +1681,8 @@
           while (idx < bridged.length && bridged[idx].voiced) idx += 1;
           const chunk = bridged.slice(chunkStart, idx);
           if (chunk.length < 3) continue;
-          const decoded = runPitchViterbiOnVoicedChunk(chunk);
+          const decoded = runPitchViterbiOnVoicedChunk(chunk, prevChunkLastMidi);
+          if (decoded.length > 0) prevChunkLastMidi = decoded[decoded.length - 1];
           let segStart = 0;
           for (let k = 1; k <= decoded.length; k += 1) {
             if (k === decoded.length || decoded[k] !== decoded[segStart]) {
@@ -1669,16 +1710,17 @@
         while (cleaned.length > 0 && cleaned[cleaned.length - 1].isRest) cleaned.pop();
         if (cleaned.filter((s) => !s.isRest).length === 0) return { events: [], anchorLabel: '' };
 
-        let finalSegs = cleaned, anchorLabel = '';
+        const folded = foldSegmentOctaves(cleaned);
+        let finalSegs = folded, anchorLabel = '';
         if (state.autoCAnchorEnabled) {
-          const anchored = anchorSegmentsToCMajorTriad(cleaned, isLive);
+          const anchored = anchorSegmentsToCMajorTriad(folded, isLive);
           finalSegs = anchored.segments;
           anchorLabel = anchored.anchorLabel;
         } else {
-          const noteOnly = cleaned.filter((s) => !s.isRest);
+          const noteOnly = folded.filter((s) => !s.isRest);
           const avgMidi = noteOnly.reduce((a, b) => a + b.midi, 0) / Math.max(1, noteOnly.length);
           const octAdd = state.octaveMode === 'auto' ? (avgMidi < 58 ? 12 : 0) : (state.octaveShift * 12);
-          finalSegs = cleaned.map((s) => {
+          finalSegs = folded.map((s) => {
             if (s.isRest) return s;
             let m = Math.max(48, Math.min(84, s.midi + octAdd));
             if (state.scaleMode === 'diatonic') m = snapMidiToScale(m);
@@ -1781,7 +1823,7 @@
             const db = rms > 1e-6 ? 20 * Math.log10(rms) : -100;
             const voiced = db >= state.noiseGateDb;
             const res = voiced ? detectPitchYIN(slice, sr, prevFreq, false) : { freq: -1, clarity: 0 };
-            const valid = voiced && res.freq >= 75 && res.freq <= 950 && res.clarity >= 0.70;
+            const valid = voiced && res.freq >= 85 && res.freq <= 680 && res.clarity >= 0.70;
             if (valid) prevFreq = res.freq;
             frames.push({
               tMs: (start / sr) * 1000,
