@@ -284,8 +284,9 @@
             <button id="autoChordToggleBtn" type="button" class="studio-btn-muted min-h-[34px] px-2 text-[11px] font-extrabold text-emerald-300 border-emerald-500/40 truncate">자동 코드: ON</button>
             <button id="reharmonizeScoreBtn" type="button" class="studio-btn-muted min-h-[34px] px-2 text-[11px] font-extrabold text-sky-300 border-sky-500/40 truncate">코드 전체 재추정</button>
           </div>
-          <div class="grid grid-cols-1 gap-1.5">
+          <div class="grid grid-cols-2 gap-1.5">
             <button id="startRegisterToggleBtn" type="button" class="studio-btn-muted min-h-[34px] px-2 text-[11px] font-extrabold text-amber-300 border-amber-500/40 truncate">시작음역: AUTO (자동)</button>
+            <button id="chordCheckToggleBtn" type="button" class="studio-btn-muted min-h-[34px] px-2 text-[11px] font-extrabold text-rose-300 border-rose-500/40 truncate">코드체크: ON</button>
           </div>
         </div>
       </div>
@@ -578,6 +579,7 @@
         autoCAnchorOn: 'C-KEY: AUTO', autoCAnchorOff: 'C-KEY: FREE',
         autoChordOn: 'AUTO-CHORD: ON', autoChordOff: 'AUTO-CHORD: OFF', reharmonizeBtn: 'RE-CHORD (ALL)',
         startRegAuto: 'REGISTER: AUTO', startRegLow: 'REGISTER: LOW (C4)', startRegHigh: 'REGISTER: HIGH (C5)',
+        chordCheckOn: 'CHORD CHECK: ON', chordCheckOff: 'CHORD CHECK: OFF',
         chordBarBtn: 'CHORD (BAR)', accompLabel: 'CHORD AUDIO', beatSuffix: 'B', nextBeatBtn: 'NEXT→',
         solfegeLatin: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
         solfegeFlatLatin: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
@@ -600,6 +602,7 @@
           autoCAnchorOn: 'C장조 자동: ON', autoCAnchorOff: '절대음고: FREE',
           autoChordOn: '자동 코드: ON', autoChordOff: '자동 코드: OFF', reharmonizeBtn: '코드 전체 재추정',
           startRegAuto: '시작음역: AUTO (자동)', startRegLow: '시작음역: LOW (낮은 도4)', startRegHigh: '시작음역: HIGH (높은 도5)',
+          chordCheckOn: '코드체크: ON', chordCheckOff: '코드체크: OFF',
           chordBarBtn: 'CHORD (마디)', accompLabel: '화음반주', beatSuffix: '박', nextBeatBtn: '다음 박→',
           open: '열기', rename: '이름', del: '삭제', solfegeOn: '도레미', solfegeOff: 'CDE',
           emptyLibrary: '저장된 악보가 없습니다.',
@@ -625,7 +628,7 @@
           toastCleanupNone: '정리할 잔음표가 없습니다.',
           toastChordUpdated: (c) => c ? `코드 적용: ${c}` : '해당 박자 코드가 삭제되었습니다.',
           toastOctaveLimit: '오선지 음역 한계(C3~C6)에 도달했습니다.',
-          toastDemoLoaded: '데모 악보를 불러왔습니다. PLAY를 눌러 들어보세요!',
+          toastDemoLoaded: (title) => `데모 재생: ${title}`,
           toastBackupSaved: (n) => `보관함 ${n}곡을 백업 파일로 저장했습니다.`,
           toastBackupRestored: (n) => `백업에서 ${n}곡을 복원했습니다.`,
           toastBackupError: '올바른 HumNote 백업(.json) 파일이 아닙니다.',
@@ -670,7 +673,7 @@
           toastCleanupNone: 'No ghost notes to clean up.',
           toastChordUpdated: (c) => c ? `Chord set: ${c}` : 'Beat chord cleared.',
           toastOctaveLimit: 'Staff pitch range limit (C3–C6) reached.',
-          toastDemoLoaded: 'Demo score loaded. Press PLAY!',
+          toastDemoLoaded: (title) => `Playing demo: ${title}`,
           toastBackupSaved: (n) => `Backed up ${n} scores to JSON.`,
           toastBackupRestored: (n) => `Restored ${n} scores from backup.`,
           toastBackupError: 'Invalid HumNote backup (.json) file.',
@@ -707,7 +710,7 @@
           toastCleanupNone: 'Nada que limpiar.',
           toastChordUpdated: (c) => c ? `Acorde: ${c}` : 'Acorde borrado.',
           toastOctaveLimit: 'Límite de rango (C3–C6).',
-          toastDemoLoaded: 'Demo cargada. ¡Pulsa PLAY!',
+          toastDemoLoaded: (title) => `Demo: ${title}`,
           toastBackupSaved: (n) => `Copia guardada (${n}).`,
           toastBackupRestored: (n) => `Restauradas ${n} partituras.`,
           toastBackupError: 'Archivo inválido.',
@@ -739,7 +742,7 @@
           toastCleanupNone: '整理する音符がありません。',
           toastChordUpdated: (c) => c ? `コード: ${c}` : 'コード削除。',
           toastOctaveLimit: '音域限界(C3〜C6)です。',
-          toastDemoLoaded: 'デモ楽譜を読み込みました！',
+          toastDemoLoaded: (title) => `デモ再生: ${title}`,
           toastBackupSaved: (n) => `${n}曲をバックアップしました。`,
           toastBackupRestored: (n) => `${n}曲を復元しました。`,
           toastBackupError: '無効なバックアップファイルです。',
@@ -770,7 +773,7 @@
           toastCleanupDone: (n) => `已清理 ${n} 个杂音音符。`, toastCleanupNone: '无需清理。',
           toastChordUpdated: (c) => c ? `和弦: ${c}` : '和弦已清除。',
           toastOctaveLimit: '已达音域上限 (C3–C6)。',
-          toastDemoLoaded: '已加载示例乐谱！',
+          toastDemoLoaded: (title) => `示例播放: ${title}`,
           toastBackupSaved: (n) => `已备份 ${n} 首乐谱。`, toastBackupRestored: (n) => `已恢复 ${n} 首乐谱。`, toastBackupError: '无效备份文件。',
           toastMicHttps: '需要 HTTPS 连接。', toastMicDenied: '麦克风权限被拒绝。', toastMicNotFound: '未找到麦克风。', toastMicGeneric: '无法启动麦克风。',
           solfege: I18N_COMMON.solfegeLatin, solfegeFlat: I18N_COMMON.solfegeFlatLatin, glyphLabels: I18N_COMMON.glyphLabels
@@ -797,7 +800,7 @@
           toastCleanupDone: (n) => `已清理 ${n} 個雜音音符。`, toastCleanupNone: '無需清理。',
           toastChordUpdated: (c) => c ? `和弦: ${c}` : '和弦已清除。',
           toastOctaveLimit: '已達音域上限 (C3–C6)。',
-          toastDemoLoaded: '已載入範例樂譜！',
+          toastDemoLoaded: (title) => `範例播放: ${title}`,
           toastBackupSaved: (n) => `已備份 ${n} 首樂譜。`, toastBackupRestored: (n) => `已還原 ${n} 首樂譜。`, toastBackupError: '無效備份檔案。',
           toastMicHttps: '需要 HTTPS 連線。', toastMicDenied: '麥克風權限被拒絕。', toastMicNotFound: '未找到麥克風。', toastMicGeneric: '無法啟動麥克風。',
           solfege: I18N_COMMON.solfegeLatin, solfegeFlat: I18N_COMMON.solfegeFlatLatin, glyphLabels: I18N_COMMON.glyphLabels
@@ -818,7 +821,9 @@
         autoCAnchorEnabled: true,
         startRegisterMode: 'auto', // 'auto' | 'low' | 'high'
         autoChordEnabled: true,
+        chordCheckEnabled: true,   // Highlight non-chord tones in red (Criterion A)
         accompEnabled: false,      // Default OFF (Melody-only playback unless turned ON)
+        lastDemoIndex: -1,
         chordEditorOpen: false,
         chordEditorBarIdx: 0,
         selectedChordSlot: 0,
@@ -2056,6 +2061,27 @@
         return [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm'], [7, '7']].map(([o, s]) => `${names[(rootPc + o) % 12]}${s}`);
       }
 
+      // Active Chord Lookup & Non-Chord Tone Check (Criterion A: All Non-Chord Tones)
+      function getActiveChordSymbolAt(barIdx, tickInBar, ts) {
+        const entry = getMeasureChordEntry(barIdx, false);
+        if (!entry || !Array.isArray(entry.slots)) return '';
+        const slotIdx = Math.max(0, Math.min(ts.beats - 1, Math.floor((tickInBar / ts.ticksPerBar) * ts.beats)));
+        for (let s = slotIdx; s >= 0; s -= 1) {
+          if (entry.slots[s]) return entry.slots[s];
+        }
+        return '';
+      }
+
+      function isNoteChordMismatch(midi, barIdx, tickInBar, ts) {
+        if (!state.chordCheckEnabled) return false;
+        const chordSym = getActiveChordSymbolAt(barIdx, tickInBar, ts);
+        if (!chordSym) return false;
+        const chordMidis = parseChordSymbolToMidis(chordSym);
+        if (!chordMidis.length) return false;
+        const notePc = ((midi % 12) + 12) % 12;
+        return !chordMidis.some((m) => (((m % 12) + 12) % 12) === notePc);
+      }
+
       // ========================================================================
       // STAFF ENGRAVING ENGINE (SVG) + BEAT-SLOT CHORDS + INTERACTIVE DRAG
       // ========================================================================
@@ -2239,7 +2265,8 @@
               const isSelected = !isPrint && sl.noteIdx === state.selectedNoteIndex;
               const isPlaying = !isPrint && sl.noteIdx === state.playingNoteIdx;
               const isLiveNote = !isPrint && Boolean(sl.note.isLive);
-              const ink = (isPlaying || isLiveNote) ? '#059669' : (isSelected ? '#d97706' : '#0f172a');
+              const isMismatch = !isPrint && !sl.note.isRest && isNoteChordMismatch(sl.note.midi, barIdx, sl.tickInBar, ts);
+              const ink = (isPlaying || isLiveNote) ? '#059669' : (isSelected ? '#d97706' : (isMismatch ? '#e11d48' : '#0f172a'));
 
               svgBody += `<g class="score-note-group" data-note-idx="${sl.noteIdx}" data-sys-top="${topLineY}">`;
               if (!isPrint) {
@@ -2247,6 +2274,8 @@
               }
               if (isSelected || isPlaying) {
                 svgBody += `<circle cx="${sl.noteX}" cy="${sl.noteY}" r="9.5" fill="${isPlaying ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.22)'}"/>`;
+              } else if (isMismatch) {
+                svgBody += `<circle cx="${sl.noteX}" cy="${sl.noteY}" r="8.5" fill="rgba(225,29,72,0.13)"/>`;
               }
 
               if (sl.note.isRest) {
@@ -2307,7 +2336,8 @@
                   const disp = formatNoteDisplay(sl.note.midi, sl.note.preferFlat);
                   const labelText = state.showSolfege ? disp.solfege : disp.name;
                   const textY = Math.max(bottomLineY + 15, sl.noteY + 18);
-                  svgBody += `<text x="${sl.noteX}" y="${textY}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#334155" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;">${escapeHtml(labelText)}</text>`;
+                  const labelInk = (isMismatch && !isSelected && !isPlaying) ? '#e11d48' : '#334155';
+                  svgBody += `<text x="${sl.noteX}" y="${textY}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${labelInk}" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;">${escapeHtml(labelText)}</text>`;
                 }
               }
               svgBody += '</g>';
@@ -2316,6 +2346,186 @@
         });
 
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="auto">${svgBody}</svg>`;
+      }
+
+      // Public Domain 16-Measure Classic Demo Library
+      const DEMO_SONGS = [
+        {
+          title: 'Canon in C (Pachelbel)',
+          timeSignature: '4/4',
+          bpm: 92,
+          notes: [
+            // M1–M4: Iconic descending theme
+            [76, 2], [74, 2],
+            [72, 2], [71, 2],
+            [69, 2], [67, 2],
+            [69, 2], [71, 2],
+            // M5–M8: Quarter-note variation
+            [72, 1], [76, 1], [79, 1], [74, 1],
+            [72, 1], [69, 1], [64, 1], [67, 1],
+            [65, 1], [69, 1], [67, 1], [64, 1],
+            [65, 1], [69, 1], [67, 1], [71, 1],
+            // M9–M12: Flowing eighth-note variation
+            [76, 0.5], [72, 0.5], [74, 0.5], [76, 0.5], [74, 0.5], [71, 0.5], [67, 0.5], [71, 0.5],
+            [72, 0.5], [69, 0.5], [64, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [71, 0.5], [67, 0.5],
+            [69, 0.5], [65, 0.5], [72, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [72, 0.5], [67, 0.5],
+            [69, 0.5], [65, 0.5], [72, 0.5], [69, 0.5], [71, 0.5], [67, 0.5], [74, 0.5], [71, 0.5],
+            // M13–M16: Lyrical climax & cadence
+            [72, 1, 1], [74, 0.5], [76, 1], [74, 1],
+            [72, 1, 1], [71, 0.5], [69, 1], [67, 1],
+            [69, 1], [72, 1], [67, 1], [64, 1],
+            [65, 1], [67, 1], [72, 2]
+          ],
+          chords: [
+            ['C', '', 'G', ''], ['Am', '', 'Em', ''], ['F', '', 'C', ''], ['F', '', 'G', ''],
+            ['C', '', 'G', ''], ['Am', '', 'Em', ''], ['F', '', 'C', ''], ['F', '', 'G', ''],
+            ['C', '', 'G', ''], ['Am', '', 'Em', ''], ['F', '', 'C', ''], ['F', '', 'G', ''],
+            ['C', '', 'G', ''], ['Am', '', 'Em', ''], ['F', '', 'C', ''], ['F', 'G', 'C', '']
+          ]
+        },
+        {
+          title: 'Ode to Joy (Beethoven)',
+          timeSignature: '4/4',
+          bpm: 112,
+          notes: [
+            // M1–M4
+            [64, 1], [64, 1], [65, 1], [67, 1],
+            [67, 1], [65, 1], [64, 1], [62, 1],
+            [60, 1], [60, 1], [62, 1], [64, 1],
+            [64, 1, 1], [62, 0.5], [62, 2],
+            // M5–M8
+            [64, 1], [64, 1], [65, 1], [67, 1],
+            [67, 1], [65, 1], [64, 1], [62, 1],
+            [60, 1], [60, 1], [62, 1], [64, 1],
+            [62, 1, 1], [60, 0.5], [60, 2],
+            // M9–M12
+            [62, 1], [62, 1], [64, 1], [60, 1],
+            [62, 1], [64, 0.5], [65, 0.5], [64, 1], [60, 1],
+            [62, 1], [64, 0.5], [65, 0.5], [64, 1], [62, 1],
+            [60, 1], [62, 1], [55, 2],
+            // M13–M16
+            [64, 1], [64, 1], [65, 1], [67, 1],
+            [67, 1], [65, 1], [64, 1], [62, 1],
+            [60, 1], [60, 1], [62, 1], [64, 1],
+            [62, 1, 1], [60, 0.5], [60, 2]
+          ],
+          chords: [
+            ['C', '', '', ''], ['G', '', '', ''], ['C', '', '', ''], ['G', '', '', ''],
+            ['C', '', '', ''], ['G', '', '', ''], ['C', '', '', ''], ['G', '', 'C', ''],
+            ['G', '', 'C', ''], ['G', '', 'C', ''], ['G', '', '', ''], ['C', '', 'G', ''],
+            ['C', '', '', ''], ['G', '', '', ''], ['C', '', '', ''], ['G', '', 'C', '']
+          ]
+        },
+        {
+          title: 'Minuet in C (Bach / Petzold)',
+          timeSignature: '3/4',
+          bpm: 116,
+          notes: [
+            // M1–M4
+            [67, 1], [60, 0.5], [62, 0.5], [64, 0.5], [65, 0.5],
+            [67, 1], [60, 1], [60, 1],
+            [69, 1], [65, 0.5], [67, 0.5], [69, 0.5], [71, 0.5],
+            [72, 1], [60, 1], [60, 1],
+            // M5–M8
+            [65, 1], [67, 0.5], [65, 0.5], [64, 0.5], [62, 0.5],
+            [64, 1], [65, 0.5], [64, 0.5], [62, 0.5], [60, 0.5],
+            [62, 1], [64, 0.5], [62, 0.5], [60, 0.5], [59, 0.5],
+            [62, 2, 1],
+            // M9–M12
+            [67, 1], [60, 0.5], [62, 0.5], [64, 0.5], [65, 0.5],
+            [67, 1], [60, 1], [60, 1],
+            [69, 1], [65, 0.5], [67, 0.5], [69, 0.5], [71, 0.5],
+            [72, 1], [60, 1], [60, 1],
+            // M13–M16
+            [65, 1], [67, 0.5], [65, 0.5], [64, 0.5], [62, 0.5],
+            [64, 1], [65, 0.5], [64, 0.5], [62, 0.5], [60, 0.5],
+            [62, 1], [64, 0.5], [62, 0.5], [60, 0.5], [59, 0.5],
+            [60, 2, 1]
+          ],
+          chords: [
+            ['C', '', ''], ['C', '', ''], ['F', '', ''], ['C', '', ''],
+            ['F', '', ''], ['C', '', ''], ['Dm', '', 'G'], ['G', '', ''],
+            ['C', '', ''], ['C', '', ''], ['F', '', ''], ['C', '', ''],
+            ['F', '', ''], ['C', '', ''], ['G', '', ''], ['C', '', '']
+          ]
+        },
+        {
+          title: 'Going Home (Dvorak)',
+          timeSignature: '4/4',
+          bpm: 76,
+          notes: [
+            // M1–M4
+            [64, 1, 1], [67, 0.5], [67, 2],
+            [64, 1, 1], [62, 0.5], [60, 2],
+            [62, 1], [64, 1], [67, 1, 1], [64, 0.5],
+            [62, 4],
+            // M5–M8
+            [64, 1, 1], [67, 0.5], [67, 2],
+            [64, 1, 1], [62, 0.5], [60, 2],
+            [62, 1], [64, 1], [62, 1, 1], [60, 0.5],
+            [60, 4],
+            // M9–M12
+            [69, 1, 1], [72, 0.5], [72, 2],
+            [71, 1, 1], [67, 0.5], [69, 2],
+            [69, 1, 1], [72, 0.5], [71, 1], [67, 1],
+            [69, 4],
+            // M13–M16
+            [64, 1, 1], [67, 0.5], [67, 2],
+            [64, 1, 1], [62, 0.5], [60, 2],
+            [62, 1], [64, 1], [62, 1, 1], [60, 0.5],
+            [60, 4]
+          ],
+          chords: [
+            ['C', '', '', ''], ['G', '', 'C', ''], ['Dm', '', 'C', ''], ['G', '', '', ''],
+            ['C', '', '', ''], ['G', '', 'C', ''], ['Dm', '', 'G', ''], ['C', '', '', ''],
+            ['Am', '', '', ''], ['Em', '', 'Am', ''], ['F', '', 'G', ''], ['Am', '', '', ''],
+            ['C', '', '', ''], ['G', '', 'C', ''], ['F', '', 'G', ''], ['C', '', '', '']
+          ]
+        }
+      ];
+
+      async function loadDemoScore() {
+        const d = getDict();
+        if (state.isDirty && state.scoreNotes.length > 0) {
+          const ok = await openStudioDialog({ title: d.demoBtn, message: d.confirmDiscardUnsaved });
+          if (!ok) return;
+        }
+        stopScorePlayback();
+        pushUndoSnapshot();
+
+        // Pick a random demo song excluding the immediately previous one
+        const pool = DEMO_SONGS.map((_, i) => i).filter((i) => i !== state.lastDemoIndex);
+        const pickIdx = pool[Math.floor(Math.random() * pool.length)];
+        state.lastDemoIndex = pickIdx;
+        const song = DEMO_SONGS[pickIdx];
+
+        state.scoreNotes = song.notes.map(([midi, beats, dotted]) => createNoteEvent(midi, beats, { dotted: Boolean(dotted) }));
+        state.measureChords = {};
+        song.chords.forEach((slots, barIdx) => {
+          state.measureChords[barIdx] = { slots: slots.slice(), manual: true };
+        });
+
+        state.selectedNoteIndex = 0;
+        state.chordEditorBarIdx = 0;
+        state.selectedChordSlot = 0;
+        state.loadedSongId = null;
+        state.isDirty = false;
+        state.transposeSemitones = 0;
+        state.timeSignature = song.timeSignature;
+        state.metroBeats = TIME_SIGNATURES[song.timeSignature].beats;
+        setMetroBpm(song.bpm);
+
+        el.scoreTitleInput.value = song.title;
+        el.scoreTimeSigSelect.value = song.timeSignature;
+        el.metroTimeSigSelect.value = song.timeSignature;
+        state.lastHarmonizedMelodySig = computeScoreMelodySignature();
+
+        renderMetroBeatPads();
+        syncTransposeUI();
+        renderScoreStaff();
+        switchTab('detector');
+        showToast(typeof d.toastDemoLoaded === 'function' ? d.toastDemoLoaded(song.title) : song.title);
+        startScorePlayback(0, state.scoreNotes.length - 1, true);
       }
 
       function renderScoreStaff() {
@@ -3250,47 +3460,6 @@
         } catch (e) { showToast(d.toastBackupError); }
       }
 
-      async function loadDemoScore() {
-        const d = getDict();
-        if (state.isDirty && state.scoreNotes.length > 0) {
-          const ok = await openStudioDialog({ title: d.demoBtn, message: d.confirmDiscardUnsaved });
-          if (!ok) return;
-        }
-        stopScorePlayback();
-        pushUndoSnapshot();
-        const triId = `tri_demo_${Date.now()}`;
-        state.scoreNotes = [
-          createNoteEvent(60, 1),
-          createNoteEvent(64, 1),
-          createNoteEvent(67, 1),
-          createNoteEvent(69, 1),
-          createNoteEvent(67, 1),
-          createNoteEvent(64, 0.5, { triplet: true, tripletGroupId: triId }),
-          createNoteEvent(65, 0.5, { triplet: true, tripletGroupId: triId }),
-          createNoteEvent(64, 0.5, { triplet: true, tripletGroupId: triId }),
-          createNoteEvent(62, 2),
-          createNoteEvent(65, 1),
-          createNoteEvent(67, 1),
-          createNoteEvent(64, 1),
-          createNoteEvent(62, 1),
-          createNoteEvent(60, 4)
-        ];
-        state.measureChords = {
-          0: { slots: ['C', '', '', ''], manual: true },
-          1: { slots: ['Am7', '', 'F', ''], manual: true },
-          2: { slots: ['F', '', 'G7', ''], manual: true },
-          3: { slots: ['C', '', '', ''], manual: true }
-        };
-        state.selectedNoteIndex = 0; state.loadedSongId = null; state.isDirty = false;
-        state.transposeSemitones = 0; state.timeSignature = '4/4'; state.metroBeats = 4;
-        setMetroBpm(108);
-        el.scoreTitleInput.value = 'HumNote Demo';
-        el.scoreTimeSigSelect.value = '4/4'; el.metroTimeSigSelect.value = '4/4';
-        state.lastHarmonizedMelodySig = computeScoreMelodySignature();
-        renderMetroBeatPads(); syncTransposeUI(); renderScoreStaff(); switchTab('detector');
-        showToast(d.toastDemoLoaded);
-      }
-
       // ========================================================================
       // TUNER & METRONOME & TEST SIGNAL
       // ========================================================================
@@ -3508,6 +3677,12 @@
         if (el.startRegisterToggleBtn) {
           el.startRegisterToggleBtn.textContent = state.startRegisterMode === 'high' ? d.startRegHigh : (state.startRegisterMode === 'low' ? d.startRegLow : d.startRegAuto);
         }
+        if (el.chordCheckToggleBtn) {
+          el.chordCheckToggleBtn.textContent = state.chordCheckEnabled ? d.chordCheckOn : d.chordCheckOff;
+          el.chordCheckToggleBtn.classList.toggle('text-rose-300', state.chordCheckEnabled);
+          el.chordCheckToggleBtn.classList.toggle('border-rose-500/40', state.chordCheckEnabled);
+          el.chordCheckToggleBtn.classList.toggle('text-slate-400', !state.chordCheckEnabled);
+        }
         el.toggleChordEditBtn.textContent = d.chordBarBtn;
         el.leadSheetNextBtn.textContent = d.nextBeatBtn;
         el.loadDemoScoreBtn.textContent = d.demoBtn;
@@ -3671,30 +3846,6 @@
           syncEditDeckUI();
           el.leadSheetInput.focus();
         });
-        el.chordQuickChips.addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-quick-chord]');
-          if (!btn) return;
-          const chord = btn.getAttribute('data-quick-chord') || '';
-          el.leadSheetInput.value = chord;
-          applyChordToCurrentSlot(chord);
-        });
-        el.leadSheetApplyBtn.addEventListener('click', () => applyChordToCurrentSlot(el.leadSheetInput.value));
-        el.leadSheetInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            applyChordToCurrentSlot(el.leadSheetInput.value);
-          }
-        });
-        el.leadSheetClearBtn.addEventListener('click', () => {
-          el.leadSheetInput.value = '';
-          applyChordToCurrentSlot('');
-        });
-        el.leadSheetNextBtn.addEventListener('click', () => {
-          const beats = getCurrentTimeSignature().beats;
-          state.selectedChordSlot = (state.selectedChordSlot + 1) % beats;
-          syncEditDeckUI();
-          el.leadSheetInput.focus();
-        });
 
         // Scale & Studio Tools Drawer
         el.scaleModeSelect.addEventListener('change', (e) => { state.scaleMode = e.target.value; });
@@ -3751,6 +3902,10 @@
           const order = ['auto', 'low', 'high'];
           const nextIdx = (order.indexOf(state.startRegisterMode) + 1) % order.length;
           state.startRegisterMode = order[nextIdx];
+          applyLanguage();
+        });
+        el.chordCheckToggleBtn.addEventListener('click', () => {
+          state.chordCheckEnabled = !state.chordCheckEnabled;
           applyLanguage();
         });
 
