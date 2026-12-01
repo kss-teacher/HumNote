@@ -542,15 +542,15 @@
       const NOTE_NAMES_SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
       const NOTE_NAMES_FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
       const TIME_SIGNATURES = {
-        '4/4': { label: '4/4 (C)', beats: 4, beatUnit: 4, ticksPerBar: 96, beamGroup: 24 },
-        '3/4': { label: '3/4', beats: 3, beatUnit: 4, ticksPerBar: 72, beamGroup: 24 },
-        '2/4': { label: '2/4', beats: 2, beatUnit: 4, ticksPerBar: 48, beamGroup: 24 },
-        '2/2': { label: '2/2 (₵)', beats: 2, beatUnit: 2, ticksPerBar: 96, beamGroup: 48 },
-        '6/8': { label: '6/8', beats: 6, beatUnit: 8, ticksPerBar: 72, beamGroup: 36 },
-        '9/8': { label: '9/8', beats: 9, beatUnit: 8, ticksPerBar: 108, beamGroup: 36 },
-        '12/8': { label: '12/8', beats: 12, beatUnit: 8, ticksPerBar: 144, beamGroup: 36 },
-        '5/4': { label: '5/4', beats: 5, beatUnit: 4, ticksPerBar: 120, beamGroup: 24 },
-        '7/8': { label: '7/8', beats: 7, beatUnit: 8, ticksPerBar: 84, beamGroup: 24 }
+        '4/4': { label: '4/4 (C)', beats: 4, beatUnit: 4, ticksPerBar: 96 },
+        '3/4': { label: '3/4', beats: 3, beatUnit: 4, ticksPerBar: 72 },
+        '2/4': { label: '2/4', beats: 2, beatUnit: 4, ticksPerBar: 48 },
+        '2/2': { label: '2/2 (₵)', beats: 2, beatUnit: 2, ticksPerBar: 96 },
+        '6/8': { label: '6/8', beats: 6, beatUnit: 8, ticksPerBar: 72 },
+        '9/8': { label: '9/8', beats: 9, beatUnit: 8, ticksPerBar: 108 },
+        '12/8': { label: '12/8', beats: 12, beatUnit: 8, ticksPerBar: 144 },
+        '5/4': { label: '5/4', beats: 5, beatUnit: 4, ticksPerBar: 120 },
+        '7/8': { label: '7/8', beats: 7, beatUnit: 8, ticksPerBar: 84 }
       };
 
       const KEY_SIGNATURES = {
@@ -1101,8 +1101,7 @@
           isRest: Boolean(opts.isRest),
           preferFlat: Boolean(opts.preferFlat),
           repeatStart: Boolean(opts.repeatStart),
-          repeatEnd: Boolean(opts.repeatEnd),
-          isLive: Boolean(opts.isLive)
+          repeatEnd: Boolean(opts.repeatEnd)
         };
       }
 
@@ -1249,7 +1248,7 @@
       }
 
       // First-Dip YIN Pitch Detector (Live LCD & Instrument Tuner)
-      function detectPitchYIN(buf, sampleRate, prevFreq = -1, isTuner = false) {
+      function detectPitchYIN(buf, sampleRate, isTuner = false) {
         const minFreq = isTuner ? 38 : 80;
         const maxFreq = isTuner ? 1200 : 750;
         const minTau = Math.max(2, Math.floor(sampleRate / maxFreq));
@@ -1493,26 +1492,26 @@
             else if (state.gateOpen && db < state.noiseGateDb - 8) state.gateOpen = false;
 
             if (tunerActive) {
-              const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, state.lastValidFreq, true) : { freq: -1, clarity: 0 };
+              const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, true) : { freq: -1, clarity: 0 };
               if (res.freq > 0) state.lastValidFreq = res.freq;
               updateTunerDisplay(res.freq, res.clarity, db);
               return;
             }
 
-            const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, state.lastValidFreq, false) : { freq: -1, clarity: 0 };
+            const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, false) : { freq: -1, clarity: 0 };
             const validVocal = state.gateOpen && res.freq >= 80 && res.freq <= 750 && res.clarity >= 0.70;
             const obsFreq = validVocal ? res.freq : -1;
             const obsMidiFloat = validVocal ? freqToMidiFloat(obsFreq) : -1;
             if (validVocal) {
               state.lastValidFreq = obsFreq;
               state.lastVoicedAtMs = now;
-            } else if (state.lastVoicedAtMs > 0 && now - state.lastVoicedAtMs > 250) {
+            } else if (now - state.lastVoicedAtMs > 250) {
               state.lastValidFreq = -1;
             }
 
-            const elapsedMs = now - state.recStartTimeMs;
             if (state.activeTab === 'detector' && !state.isCalibrating) {
-              el.statusText.textContent = `REC ${(elapsedMs / 1000).toFixed(1)}s`;
+              const elapsedSec = (now - state.recStartTimeMs) / 1000;
+              el.statusText.textContent = `REC ${elapsedSec.toFixed(1)}s`;
             }
             updateLiveVocalLcd(obsFreq, obsMidiFloat, res.clarity || 0, db, validVocal);
           };
@@ -1533,46 +1532,44 @@
 
         const rec = state.mediaRecorder;
         state.mediaRecorder = null;
-        const streamToStop = state.micStream;
-        state.micStream = null;
-        state.micFilterNodes.forEach((n) => { try { n.disconnect(); } catch (e) {} });
-        state.micFilterNodes = [];
-        state.analyser = null;
+        const shouldTranscribe = commitRecording && state.activeTab === 'detector' && !state.isCalibrating;
 
-        updateMasterStatusUI();
-        releaseWakeLock();
-        updateLiveVocalLcd(-1, -1, 0, -100, false);
-
-        const releaseTracks = () => {
-          if (streamToStop) streamToStop.getTracks().forEach((t) => t.stop());
+        const cleanupStream = () => {
+          if (state.micStream) {
+            state.micStream.getTracks().forEach((t) => t.stop());
+            state.micStream = null;
+          }
+          state.micFilterNodes.forEach((n) => { try { n.disconnect(); } catch (e) {} });
+          state.micFilterNodes = [];
+          state.analyser = null;
+          updateMasterStatusUI();
+          releaseWakeLock();
+          updateLiveVocalLcd(-1, -1, 0, -100, false);
         };
 
         if (rec && rec.state !== 'inactive') {
-          rec.onstop = async () => {
-            releaseTracks();
+          rec.onstop = () => {
             const chunks = state.mediaChunks.slice();
             state.mediaChunks = [];
-            if (!commitRecording || state.activeTab !== 'detector' || !chunks.length) {
-              state.recBaseNotes = null;
-              state.recBaseMeasureChords = null;
-              return;
+            cleanupStream();
+            if (chunks.length > 0) {
+              const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+              if (state.lastRecordingUrl) {
+                try { URL.revokeObjectURL(state.lastRecordingUrl); } catch (e) {}
+              }
+              state.lastRecordingUrl = URL.createObjectURL(blob);
+              syncRawHumButtonUI();
+              if (shouldTranscribe) finalizeRecordedBlobWithPYIN(blob);
             }
-            const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-            if (state.lastRecordingUrl) URL.revokeObjectURL(state.lastRecordingUrl);
-            state.lastRecordingUrl = URL.createObjectURL(blob);
-            syncRawHumButtonUI();
-            await finalizeRecordedBlobWithPYIN(blob);
           };
-          try { rec.stop(); } catch (e) { releaseTracks(); }
+          try { rec.stop(); } catch (e) { cleanupStream(); }
         } else {
-          releaseTracks();
           state.mediaChunks = [];
-          state.recBaseNotes = null;
-          state.recBaseMeasureChords = null;
+          cleanupStream();
         }
       }
 
-      // Offline 1-pole high-pass + 1-pole low-pass + decimation to ~16kHz for fast 10ms pYIN
+      // Offline 2-stage vocal band-pass (75Hz HPF + 950Hz LPF), decimation to ~16kHz & peak normalization
       function prepareVocalPcm16k(audioBuf) {
         const sr = audioBuf.sampleRate;
         const ch0 = audioBuf.getChannelData(0);
@@ -1582,7 +1579,6 @@
         const outLen = Math.floor(maxSamples / decim);
         const out = new Float32Array(outLen);
 
-        // Simple boxcar anti-alias decimation
         for (let i = 0; i < outLen; i += 1) {
           let s = 0;
           const base = i * decim;
@@ -1590,27 +1586,49 @@
           out[i] = s / decim;
         }
 
-        // Remove DC + gentle 75Hz HPF and 1100Hz LPF
-        const rcHp = 1 / (2 * Math.PI * 75);
+        // Cascaded 2-pole HPF (75Hz) & 2-pole LPF (950Hz) to strongly suppress upper harmonics
         const dt = 1 / effSr;
-        const alphaHp = rcHp / (rcHp + dt);
-        const rcLp = 1 / (2 * Math.PI * 1100);
-        const alphaLp = dt / (rcLp + dt);
+        const alphaHp = (1 / (2 * Math.PI * 75)) / ((1 / (2 * Math.PI * 75)) + dt);
+        const alphaLp = dt / ((1 / (2 * Math.PI * 950)) + dt);
 
-        let prevX = 0, prevHp = 0, prevLp = 0;
+        for (let pass = 0; pass < 2; pass += 1) {
+          let prevX = 0, prevHp = 0, prevLp = 0;
+          for (let i = 0; i < outLen; i += 1) {
+            const x = out[i];
+            const hp = alphaHp * (prevHp + x - prevX);
+            prevX = x;
+            prevHp = hp;
+            const lp = prevLp + alphaLp * (hp - prevLp);
+            prevLp = lp;
+            out[i] = lp;
+          }
+        }
+
+        // Peak normalize so quiet recordings never get cut by a fixed noise gate
+        let peak = 0;
         for (let i = 0; i < outLen; i += 1) {
-          const x = out[i];
-          const hp = alphaHp * (prevHp + x - prevX);
-          prevX = x;
-          prevHp = hp;
-          const lp = prevLp + alphaLp * (hp - prevLp);
-          prevLp = lp;
-          out[i] = lp;
+          const a = Math.abs(out[i]);
+          if (a > peak) peak = a;
+        }
+        if (peak > 1e-4) {
+          const gain = 0.92 / peak;
+          for (let i = 0; i < outLen; i += 1) out[i] *= gain;
         }
         return { pcm: out, sr: effSr };
       }
 
-      // Multi-threshold pYIN candidate extractor (Mauch & Dixon 2014 style)
+      // Adaptive voicing threshold derived from the recording's own noise floor & vocal level
+      function estimateAdaptiveGateDb(frameDbs) {
+        const valid = frameDbs.filter((d) => d > -95).sort((a, b) => a - b);
+        if (valid.length < 10) return -32;
+        const p15 = valid[Math.floor(valid.length * 0.15)];
+        const p88 = valid[Math.floor(valid.length * 0.88)];
+        const dynRange = p88 - p15;
+        if (dynRange < 6) return Math.max(-36, p88 - 8);
+        return Math.max(-40, Math.min(-14, p15 + dynRange * 0.28));
+      }
+
+      // Multi-candidate pYIN extractor preserving harmonic/fundamental pairs for global register check
       function extractPYINCandidates(pcm, offset, winSize, minTau, maxTau, sr) {
         const cmndf = new Float32Array(maxTau + 1);
         cmndf[0] = 1;
@@ -1625,7 +1643,6 @@
           cmndf[tau] = runningSum > 0 ? (sum * tau) / runningSum : 1;
         }
 
-        // Collect all local minima < 0.45
         const dips = [];
         for (let tau = minTau + 1; tau < maxTau; tau += 1) {
           const v = cmndf[tau];
@@ -1640,68 +1657,144 @@
         }
         if (!dips.length) return [];
 
-        // Beta-weighted multi-threshold probability accumulation (first-dip rule per threshold)
-        const thresholds = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.38];
-        const weights    = [0.22, 0.24, 0.20, 0.14, 0.10, 0.06, 0.04];
-        for (let t = 0; t < thresholds.length; t += 1) {
-          const th = thresholds[t];
-          const w = weights[t];
-          let chosen = null;
-          for (let d = 0; d < dips.length; d += 1) {
-            if (dips[d].val < th) { chosen = dips[d]; break; }
-          }
-          if (chosen) {
-            chosen.prob += w * (1 - chosen.val * 0.5);
-          } else {
-            // Small fallback weight to deepest dip if still reasonably periodic
-            let bestDip = dips[0];
-            for (let d = 1; d < dips.length; d += 1) if (dips[d].val < bestDip.val) bestDip = dips[d];
-            if (bestDip.val < 0.35) bestDip.prob += w * 0.25 * (1 - bestDip.val);
-          }
+        let minVal = 1;
+        let firstStrongIdx = -1;
+        for (let i = 0; i < dips.length; i += 1) {
+          if (dips[i].val < minVal) minVal = dips[i].val;
+          if (firstStrongIdx === -1 && dips[i].val < 0.18) firstStrongIdx = i;
         }
-        return dips.filter((d) => d.prob > 0.01);
+
+        let scoreSum = 0;
+        for (let i = 0; i < dips.length; i += 1) {
+          let sc = Math.pow(Math.max(0.02, 1 - dips[i].val), 2.3);
+          if (i === firstStrongIdx) sc *= 1.25; // Gentle first-dip preference without hiding true F0
+          dips[i].prob = sc;
+          scoreSum += sc;
+        }
+
+        const totalVoicedProb = Math.max(0.05, Math.min(0.98, (1 - minVal) * 1.12));
+        for (let i = 0; i < dips.length; i += 1) {
+          dips[i].prob = (dips[i].prob / Math.max(1e-6, scoreSum)) * totalVoicedProb;
+        }
+        return dips.filter((d) => d.prob > 0.015);
       }
 
-      // Continuous Pitch HMM (Viterbi over 49 semitones [36..84] + 1 unvoiced state)
-      function decodeContinuousPitchHMM(rawFrames) {
+      // 2-Stage Global Register Verification: disambiguates 2nd-harmonic octave errors
+      function reweightCandidatesByRegister(rawFrames, adaptiveGateDb) {
+        const clearMidis = [];
+        for (let i = 0; i < rawFrames.length; i += 1) {
+          const fr = rawFrames[i];
+          if (fr.db < adaptiveGateDb + 3 || !fr.cands.length) continue;
+          let best = fr.cands[0];
+          for (let k = 1; k < fr.cands.length; k += 1) {
+            if (fr.cands[k].prob > best.prob) best = fr.cands[k];
+          }
+          if (best.val < 0.18) clearMidis.push(best.midiFloat);
+        }
+        if (clearMidis.length < 5) return;
+
+        clearMidis.sort((a, b) => a - b);
+        const registerMidi = clearMidis[Math.floor(clearMidis.length * 0.5)];
+
+        for (let i = 0; i < rawFrames.length; i += 1) {
+          const cands = rawFrames[i].cands;
+          if (!cands.length) continue;
+          const origSum = cands.reduce((a, c) => a + c.prob, 0);
+
+          for (let k = 0; k < cands.length; k += 1) {
+            const distReg = Math.abs(cands[k].midiFloat - registerMidi);
+            if (distReg > 11) {
+              cands[k].prob *= Math.exp(-0.18 * (distReg - 11));
+            }
+          }
+
+          // Resolve octave pairs in favor of the candidate near the singer's natural register
+          for (let a = 0; a < cands.length; a += 1) {
+            for (let b = a + 1; b < cands.length; b += 1) {
+              const octGap = Math.abs(cands[a].midiFloat - cands[b].midiFloat);
+              if (octGap >= 11.2 && octGap <= 12.8) {
+                const dA = Math.abs(cands[a].midiFloat - registerMidi);
+                const dB = Math.abs(cands[b].midiFloat - registerMidi);
+                if (dA + 3.5 < dB) {
+                  cands[a].prob *= 1.45;
+                  cands[b].prob *= 0.28;
+                } else if (dB + 3.5 < dA) {
+                  cands[b].prob *= 1.45;
+                  cands[a].prob *= 0.28;
+                }
+              }
+            }
+          }
+
+          const newSum = cands.reduce((a, c) => a + c.prob, 0);
+          if (newSum > 1e-6) {
+            const scale = origSum / newSum;
+            for (let k = 0; k < cands.length; k += 1) cands[k].prob *= scale;
+          }
+        }
+      }
+
+      // Pre-HMM Global Cent-Offset Calibration (runs BEFORE Viterbi so boundary notes don't split)
+      function estimateGlobalCentOffsetFromCandidates(rawFrames, adaptiveGateDb) {
+        let sinSum = 0, cosSum = 0, count = 0;
+        for (let i = 0; i < rawFrames.length; i += 1) {
+          const fr = rawFrames[i];
+          if (fr.db < adaptiveGateDb + 2 || !fr.cands.length) continue;
+          let best = fr.cands[0];
+          for (let k = 1; k < fr.cands.length; k += 1) {
+            if (fr.cands[k].prob > best.prob) best = fr.cands[k];
+          }
+          if (best.val < 0.22 && best.prob >= 0.20) {
+            const frac = best.midiFloat - Math.round(best.midiFloat);
+            const angle = frac * 2 * Math.PI;
+            const w = best.prob * Math.max(0.2, 1 - best.val);
+            sinSum += Math.sin(angle) * w;
+            cosSum += Math.cos(angle) * w;
+            count += 1;
+          }
+        }
+        if (count < 6) return 0;
+        return Math.atan2(sinSum, cosSum) / (2 * Math.PI);
+      }
+
+      // 0.5-Semitone (50-cent) Precision Pitch HMM (97 pitch states [36.0..84.0] + 1 unvoiced)
+      function decodeContinuousPitchHMM(rawFrames, adaptiveGateDb, centOffset) {
         const N = rawFrames.length;
         if (!N) return [];
-        const MIN_MIDI = 36, NUM_PITCH = 49, UNVOICED = 49, S = 50;
+        const MIN_MIDI = 36, STEPS_PER_ST = 2, NUM_PITCH = 97, UNVOICED = 97, S = 98;
         const dpPrev = new Float64Array(S);
         const dpCurr = new Float64Array(S);
-        const backPtr = new Int8Array(N * S);
+        const backPtr = new Int16Array(N * S);
 
-        const transLogP = (p, s) => {
-          if (p === UNVOICED && s === UNVOICED) return 0.0;
-          if (p === UNVOICED || s === UNVOICED) return -2.1;
-          const diff = Math.abs(s - p);
-          if (diff === 0) return 0.25;
-          if (diff === 1) return -0.75;
-          if (diff === 2) return -1.15;
-          if (diff <= 5) return -1.75 - diff * 0.18;
-          if (diff <= 7) return -2.65;
-          if (diff <= 11) return -4.6;
-          return -6.8; // Strongly discourages spurious octave jumps
+        const transPitchLogP = (diff) => {
+          if (diff === 0) return 0.35;
+          if (diff === 1) return -0.45;
+          if (diff === 2) return -0.85;
+          if (diff <= 4) return -1.25;
+          if (diff <= 10) return -1.85 - diff * 0.10;
+          if (diff <= 14) return -2.85;
+          if (diff <= 22) return -4.8;
+          return -7.2;
         };
 
         const emitLogP = (frame, s) => {
-          const voicedGate = frame.db >= state.noiseGateDb - 4;
+          const voicedGate = frame.db >= adaptiveGateDb;
           let totalProb = 0;
           for (let i = 0; i < frame.cands.length; i += 1) totalProb += frame.cands[i].prob;
 
           if (s === UNVOICED) {
-            if (!voicedGate) return 2.2;
-            const pUnv = Math.max(0.02, 1 - Math.min(0.96, totalProb * 1.15));
+            if (!voicedGate) return 2.4;
+            const pUnv = Math.max(0.02, 1 - Math.min(0.96, totalProb * 1.10));
             return Math.log(pUnv);
           }
-          if (!voicedGate || !frame.cands.length) return -9.0;
-          const targetMidi = MIN_MIDI + s;
+          if (!voicedGate || !frame.cands.length) return -9.5;
+          const targetMidi = MIN_MIDI + s / STEPS_PER_ST;
           let bestP = 1e-5;
           for (let i = 0; i < frame.cands.length; i += 1) {
             const c = frame.cands[i];
-            const dist = Math.abs(c.midiFloat - targetMidi);
-            if (dist <= 0.75) {
-              const p = c.prob * Math.exp(-3.2 * dist * dist);
+            const dist = Math.abs((c.midiFloat - centOffset) - targetMidi);
+            if (dist <= 0.65) {
+              const p = c.prob * Math.exp(-5.0 * dist * dist);
               if (p > bestP) bestP = p;
             }
           }
@@ -1716,14 +1809,37 @@
         for (let t = 1; t < N; t += 1) {
           const fr = rawFrames[t];
           const rowOff = t * S;
-          for (let s = 0; s < S; s += 1) {
-            const em = emitLogP(fr, s);
-            let bestVal = -Infinity, bestPrev = UNVOICED;
-            for (let p = 0; p < S; p += 1) {
-              const cand = dpPrev[p] + transLogP(p, s);
+
+          let bestAnyPitchVal = -Infinity, bestAnyPitchIdx = 0;
+          for (let p = 0; p < NUM_PITCH; p += 1) {
+            if (dpPrev[p] > bestAnyPitchVal) { bestAnyPitchVal = dpPrev[p]; bestAnyPitchIdx = p; }
+          }
+
+          // Unvoiced state update
+          const unvFromUnv = dpPrev[UNVOICED];
+          const unvFromPitch = bestAnyPitchVal - 2.1;
+          if (unvFromUnv >= unvFromPitch) {
+            dpCurr[UNVOICED] = unvFromUnv + emitLogP(fr, UNVOICED);
+            backPtr[rowOff + UNVOICED] = UNVOICED;
+          } else {
+            dpCurr[UNVOICED] = unvFromPitch + emitLogP(fr, UNVOICED);
+            backPtr[rowOff + UNVOICED] = bestAnyPitchIdx;
+          }
+
+          // Pitch states update (local window ±22 half-steps + unvoiced + global jump)
+          for (let s = 0; s < NUM_PITCH; s += 1) {
+            let bestVal = dpPrev[UNVOICED] - 2.1;
+            let bestPrev = UNVOICED;
+            const globalJump = bestAnyPitchVal - 7.2;
+            if (globalJump > bestVal) { bestVal = globalJump; bestPrev = bestAnyPitchIdx; }
+
+            const pMin = Math.max(0, s - 22);
+            const pMax = Math.min(NUM_PITCH - 1, s + 22);
+            for (let p = pMin; p <= pMax; p += 1) {
+              const cand = dpPrev[p] + transPitchLogP(Math.abs(s - p));
               if (cand > bestVal) { bestVal = cand; bestPrev = p; }
             }
-            dpCurr[s] = bestVal + em;
+            dpCurr[s] = bestVal + emitLogP(fr, s);
             backPtr[rowOff + s] = bestPrev;
           }
           for (let s = 0; s < S; s += 1) dpPrev[s] = dpCurr[s];
@@ -1734,23 +1850,22 @@
           if (dpPrev[s] > bestFinal) { bestFinal = dpPrev[s]; bestLast = s; }
         }
 
-        const states = new Int8Array(N);
+        const states = new Int16Array(N);
         let cur = bestLast;
         for (let t = N - 1; t >= 0; t -= 1) {
           states[t] = cur;
           cur = backPtr[t * S + cur];
         }
 
-        // Reconstruct continuous midiFloat for each voiced frame along the optimal HMM path
         return rawFrames.map((fr, t) => {
           const st = states[t];
           if (st === UNVOICED) {
-            return { tMs: fr.tMs, rms: fr.rms, db: fr.db, voiced: false, midiFloat: -1, clarity: 0 };
+            return { tMs: fr.tMs, rms: fr.rms, db: fr.db, voiced: false, calMidi: -1, clarity: 0 };
           }
-          const targetMidi = MIN_MIDI + st;
-          let matched = null, bestDist = 0.85;
+          const targetMidi = MIN_MIDI + st / STEPS_PER_ST;
+          let matched = null, bestDist = 0.70;
           for (let i = 0; i < fr.cands.length; i += 1) {
-            const d = Math.abs(fr.cands[i].midiFloat - targetMidi);
+            const d = Math.abs((fr.cands[i].midiFloat - centOffset) - targetMidi);
             if (d < bestDist) { bestDist = d; matched = fr.cands[i]; }
           }
           return {
@@ -1758,34 +1873,16 @@
             rms: fr.rms,
             db: fr.db,
             voiced: true,
-            midiFloat: matched ? matched.midiFloat : targetMidi,
+            calMidi: matched ? (matched.midiFloat - centOffset) : targetMidi,
             clarity: matched ? Math.max(0.5, 1 - matched.val) : 0.65
           };
         });
       }
 
-      // Global Cent-Offset Auto-Calibration (zeroes out acapella tuning drift)
-      function estimateGlobalCentOffset(frames) {
-        const voiced = frames.filter((f) => f.voiced && f.midiFloat > 0);
-        if (voiced.length < 6) return 0;
-        let sinSum = 0, cosSum = 0;
-        voiced.forEach((f) => {
-          const frac = f.midiFloat - Math.round(f.midiFloat);
-          const angle = frac * 2 * Math.PI;
-          const w = Math.max(0.2, f.clarity || 0.8);
-          sinSum += Math.sin(angle) * w;
-          cosSum += Math.cos(angle) * w;
-        });
-        return Math.atan2(sinSum, cosSum) / (2 * Math.PI);
-      }
-
       // Edge-preserving 5-frame (50ms) median smoother (NO moving average!)
-      function smoothPitchContour10ms(frames, centOffset) {
+      function smoothPitchContour10ms(frames) {
         const n = frames.length;
-        const out = frames.map((f) => ({
-          ...f,
-          calMidi: f.voiced ? (f.midiFloat - centOffset) : -1
-        }));
+        const out = frames.map((f) => ({ ...f }));
 
         // Bridge only micro-dropouts <= 50ms between identical pitches
         let i = 0;
@@ -2027,14 +2124,12 @@
         }
         let shift = -bestKey;
         if (shift < -6) shift += 12;
-        if (shift > 6) shift -= 12;
-        return {
-          segments: segments.map((s) => (s.isRest ? s : { ...s, midi: s.midi + shift })),
-          label: `C장조 (${shift >= 0 ? '+' : ''}${shift})`
-        };
+        const shifted = segments.map((s) => (s.isRest ? s : { ...s, midi: s.midi + shift }));
+        const fromKey = KEY_SIGNATURES[bestKey] ? KEY_SIGNATURES[bestKey].name : 'C';
+        return { segments: shifted, label: bestKey === 0 ? '' : `${fromKey}→C` };
       }
 
-      // Full 10ms pYIN + HMM transcription pipeline for both Live REC and FILE import
+      // Full 10ms pYIN + Register Verification + Pre-HMM Cent Zeroing + 50c HMM Pipeline (v7.1)
       async function transcribeAudioBufferPYIN(audioBuf, useFixedMetronome, onProgress = null) {
         const { pcm, sr } = prepareVocalPcm16k(audioBuf);
         const minTau = Math.max(2, Math.floor(sr / 750));
@@ -2044,7 +2139,9 @@
         const totalFrames = Math.max(0, Math.floor((pcm.length - winSize - maxTau - 1) / hop));
         if (totalFrames < 5) return { events: [], infoLabel: '', estimatedBpm: state.metroBpm };
 
-        const rawFrames = [];
+        // Pass 1: Measure normalized frame loudness & compute adaptive voicing gate
+        const frameRms = new Float32Array(totalFrames);
+        const frameDb = new Float32Array(totalFrames);
         for (let f = 0; f < totalFrames; f += 1) {
           const offset = f * hop;
           let sumSq = 0;
@@ -2053,20 +2150,32 @@
             sumSq += v * v;
           }
           const rms = Math.sqrt(sumSq / winSize);
-          const db = rms > 1e-6 ? 20 * Math.log10(rms) : -100;
-          const cands = db >= state.noiseGateDb - 6
+          frameRms[f] = rms;
+          frameDb[f] = rms > 1e-6 ? 20 * Math.log10(rms) : -100;
+        }
+        const adaptiveGateDb = estimateAdaptiveGateDb(Array.from(frameDb));
+        const candGateDb = adaptiveGateDb - 5;
+
+        // Pass 2: Extract pYIN candidates only on frames above adaptive threshold
+        const rawFrames = [];
+        for (let f = 0; f < totalFrames; f += 1) {
+          const offset = f * hop;
+          const db = frameDb[f];
+          const cands = db >= candGateDb
             ? extractPYINCandidates(pcm, offset, winSize, minTau, maxTau, sr)
             : [];
-          rawFrames.push({ tMs: (offset / sr) * 1000, rms, db, cands });
+          rawFrames.push({ tMs: (offset / sr) * 1000, rms: frameRms[f], db, cands });
           if (onProgress && f % 120 === 0) {
             onProgress(Math.min(95, Math.round((f / totalFrames) * 100)));
             await new Promise((r) => setTimeout(r, 0));
           }
         }
 
-        const hmmFrames = decodeContinuousPitchHMM(rawFrames);
-        const centOffset = estimateGlobalCentOffset(hmmFrames);
-        const smoothed = smoothPitchContour10ms(hmmFrames, centOffset);
+        // Pass 3: Global vocal register check -> Pre-HMM cent zeroing -> 50-cent HMM
+        reweightCandidatesByRegister(rawFrames, adaptiveGateDb);
+        const centOffset = estimateGlobalCentOffsetFromCandidates(rawFrames, adaptiveGateDb);
+        const hmmFrames = decodeContinuousPitchHMM(rawFrames, adaptiveGateDb, centOffset);
+        const smoothed = smoothPitchContour10ms(hmmFrames);
         const refBeatMs = 60000 / Math.max(30, state.metroBpm || 100);
         const cleaned = segmentPitchStatesWithOnsets(smoothed, refBeatMs);
         if (cleaned.filter((s) => !s.isRest).length === 0) {
@@ -2569,9 +2678,8 @@
             placed.forEach((sl) => {
               const isSelected = !isPrint && sl.noteIdx === state.selectedNoteIndex;
               const isPlaying = !isPrint && sl.noteIdx === state.playingNoteIdx;
-              const isLiveNote = !isPrint && Boolean(sl.note.isLive);
               const isMismatch = !isPrint && !sl.note.isRest && isNoteChordMismatch(sl.note.midi, barIdx, sl.tickInBar, ts);
-              const ink = (isPlaying || isLiveNote) ? '#059669' : (isSelected ? '#d97706' : (isMismatch ? '#e11d48' : '#0f172a'));
+              const ink = isPlaying ? '#059669' : (isSelected ? '#d97706' : (isMismatch ? '#e11d48' : '#0f172a'));
 
               svgBody += `<g class="score-note-group" data-note-idx="${sl.noteIdx}" data-sys-top="${topLineY}">`;
               if (!isPrint) {
