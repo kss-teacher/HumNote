@@ -15,12 +15,11 @@
     html, body { margin: 0; padding: 0; background: #020617; color: #f8fafc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; overflow-x: hidden; }
     .studio-card { background: linear-gradient(180deg, #0f172a 0%, #0b1222 100%); border: 1px solid #1e293b; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
     .studio-display { background: radial-gradient(120% 100% at 50% 0%, #0f1f38 0%, #070d1a 100%); border: 1px solid #1e293b; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
-    .studio-btn, .studio-btn-primary, .studio-btn-amber, .studio-btn-rose, .studio-btn-muted {
+    .studio-btn-primary, .studio-btn-rose, .studio-btn-muted {
       border-radius: 11px; transition: all 0.14s ease; cursor: pointer; user-select: none;
     }
-    .studio-btn:active, .studio-btn-primary:active, .studio-btn-amber:active, .studio-btn-rose:active, .studio-btn-muted:active { transform: scale(0.97); }
+    .studio-btn-primary:active, .studio-btn-rose:active, .studio-btn-muted:active { transform: scale(0.97); }
     .studio-btn-primary { background: linear-gradient(180deg, #10b981 0%, #059669 100%); color: #022c22; border: 1px solid #34d399; }
-    .studio-btn-amber { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); color: #1c1917; border: 1px solid #fbbf24; }
     .studio-btn-rose { background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%); color: #fff1f2; border: 1px solid #fb7185; }
     .studio-btn-muted { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
     .studio-btn-muted:hover { border-color: #475569; color: #ffffff; }
@@ -42,13 +41,6 @@
     .score-note-group { cursor: pointer; touch-action: none; }
     .staff-tap-canvas { cursor: crosshair; }
     .metro-pulse-ring { box-shadow: 0 0 0 2px rgba(16,185,129,0.75), 0 0 22px rgba(16,185,129,0.35) !important; }
-    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
     @page { size: A4 portrait; margin: 12mm; }
     @media print {
       body * { visibility: hidden !important; }
@@ -577,7 +569,7 @@
 
       const I18N_COMMON = {
         defaultSongTitle: 'Untitled 01',
-        rec: 'REC', stop: 'STOP', test: 'TEST', play: 'PLAY', save: 'SAVE', newBtn: 'NEW',
+        rec: 'REC', stop: 'STOP', play: 'PLAY', save: 'SAVE', newBtn: 'NEW',
         rawHumBtn: 'MY HUM', rawHumStop: 'STOP',
         toolsBtn: 'TOOLS', demoBtn: 'DEMO', shareBtn: 'SHARE', okBtn: 'OK', cancelBtn: 'CANCEL',
         backupBtn: 'BACKUP (.JSON)', restoreBtn: 'RESTORE (.JSON)',
@@ -586,8 +578,8 @@
         autoChordOn: 'AUTO-CHORD: ON', autoChordOff: 'AUTO-CHORD: OFF', reharmonizeBtn: 'RE-CHORD',
         chordCheckOn: 'CHORD CHECK: ON', chordCheckOff: 'CHORD CHECK: OFF',
         chordBarBtn: 'CHORD (BAR)', accompLabel: 'CHORD AUDIO', beatSuffix: 'B', nextBeatBtn: 'NEXT→',
-        solfegeLatin: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
-        solfegeFlatLatin: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
+        solfege: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
+        solfegeFlat: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
         glyphLabels: {
           whole: 'Whole (4)', half: 'Half (2)', quarter: 'Quarter (1)', eighth: 'Eighth (1/2)', sixteenth: '16th (1/4)',
           dot: 'Dot (1.5x)', triplet: 'Triplet (3)', pitchDown: 'Pitch -', pitchUp: 'Pitch +',
@@ -689,10 +681,7 @@
           toastMicHttps: 'Microphone requires HTTPS.',
           toastMicDenied: 'Microphone permission denied.',
           toastMicNotFound: 'No microphone found.',
-          toastMicGeneric: 'Unable to start microphone.',
-          solfege: I18N_COMMON.solfegeLatin,
-          solfegeFlat: I18N_COMMON.solfegeFlatLatin,
-          glyphLabels: I18N_COMMON.glyphLabels
+          toastMicGeneric: 'Unable to start microphone.'
         },
         es: {
           subtitle: 'Afinador y Partitura',
@@ -723,8 +712,7 @@
           toastBackupSaved: (n) => `Copia guardada (${n}).`,
           toastBackupRestored: (n) => `Restauradas ${n} partituras.`,
           toastBackupError: 'Archivo inválido.',
-          toastMicHttps: 'Requiere HTTPS.', toastMicDenied: 'Permiso denegado.', toastMicNotFound: 'Sin micrófono.', toastMicGeneric: 'Error de micrófono.',
-          solfege: I18N_COMMON.solfegeLatin, solfegeFlat: I18N_COMMON.solfegeFlatLatin, glyphLabels: I18N_COMMON.glyphLabels
+          toastMicHttps: 'Requiere HTTPS.', toastMicDenied: 'Permiso denegado.', toastMicNotFound: 'Sin micrófono.', toastMicGeneric: 'Error de micrófono.'
         },
         ja: {
           subtitle: 'ハミング採譜・チューナー',
@@ -757,8 +745,7 @@
           toastBackupError: '無効なバックアップファイルです。',
           toastMicHttps: 'HTTPS環境が必要です。', toastMicDenied: 'マイク権限が拒否されました。', toastMicNotFound: 'マイクが見つかりません。', toastMicGeneric: 'マイクを開始できません。',
           solfege: ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'],
-          solfegeFlat: ['ド', 'レ♭', 'レ', 'ミ♭', 'ミ', 'ファ', 'ソ♭', 'ソ', 'ラ♭', 'ラ', 'シ♭', 'シ'],
-          glyphLabels: I18N_COMMON.glyphLabels
+          solfegeFlat: ['ド', 'レ♭', 'レ', 'ミ♭', 'ミ', 'ファ', 'ソ♭', 'ソ', 'ラ♭', 'ラ', 'シ♭', 'シ']
         },
         'zh-CN': {
           subtitle: '哼唱记谱 · 调音器',
@@ -784,8 +771,7 @@
           toastOctaveLimit: '已达音域上限 (C3–C6)。',
           toastDemoLoaded: (title) => `示例播放: ${title}`,
           toastBackupSaved: (n) => `已备份 ${n} 首乐谱。`, toastBackupRestored: (n) => `已恢复 ${n} 首乐谱。`, toastBackupError: '无效备份文件。',
-          toastMicHttps: '需要 HTTPS 连接。', toastMicDenied: '麦克风权限被拒绝。', toastMicNotFound: '未找到麦克风。', toastMicGeneric: '无法启动麦克风。',
-          solfege: I18N_COMMON.solfegeLatin, solfegeFlat: I18N_COMMON.solfegeFlatLatin, glyphLabels: I18N_COMMON.glyphLabels
+          toastMicHttps: '需要 HTTPS 连接。', toastMicDenied: '麦克风权限被拒绝。', toastMicNotFound: '未找到麦克风。', toastMicGeneric: '无法启动麦克风。'
         },
         'zh-TW': {
           subtitle: '哼唱記譜 · 調音器',
@@ -811,8 +797,7 @@
           toastOctaveLimit: '已達音域上限 (C3–C6)。',
           toastDemoLoaded: (title) => `範例播放: ${title}`,
           toastBackupSaved: (n) => `已備份 ${n} 首樂譜。`, toastBackupRestored: (n) => `已還原 ${n} 首樂譜。`, toastBackupError: '無效備份檔案。',
-          toastMicHttps: '需要 HTTPS 連線。', toastMicDenied: '麥克風權限被拒絕。', toastMicNotFound: '未找到麥克風。', toastMicGeneric: '無法啟動麥克風。',
-          solfege: I18N_COMMON.solfegeLatin, solfegeFlat: I18N_COMMON.solfegeFlatLatin, glyphLabels: I18N_COMMON.glyphLabels
+          toastMicHttps: '需要 HTTPS 連線。', toastMicDenied: '麥克風權限被拒絕。', toastMicNotFound: '未找到麥克風。', toastMicGeneric: '無法啟動麥克風。'
         }
       };
 
@@ -855,8 +840,6 @@
         isPlayingRawHum: false,
         rafId: null,
         lastFrameAnalysisMs: 0,
-        lastValidFreq: -1,
-        lastVoicedAtMs: 0,
         recBaseNotes: null,
         recBaseMeasureChords: null,
         recBaseTranspose: 0,
@@ -1191,24 +1174,6 @@
         return entry;
       }
 
-      function migrateLegacyNoteChordsToMeasureChords(notes) {
-        const out = {};
-        const ts = getCurrentTimeSignature();
-        let acc = 0;
-        (notes || []).forEach((n) => {
-          if (n && n.chord) {
-            const barIdx = Math.floor(acc / ts.ticksPerBar);
-            const tickInBar = acc % ts.ticksPerBar;
-            const slotIdx = Math.min(ts.beats - 1, Math.floor((tickInBar / ts.ticksPerBar) * ts.beats));
-            if (!out[barIdx]) out[barIdx] = { slots: Array(ts.beats).fill(''), manual: Boolean(n.chordManual) };
-            out[barIdx].slots[slotIdx] = String(n.chord).slice(0, 12);
-            if (n.chordManual) out[barIdx].manual = true;
-          }
-          acc += noteToTicks(normalizeNoteEvent(n) || createNoteEvent(60, 1));
-        });
-        return out;
-      }
-
       function canSubdivideNoteToTriplet(note) {
         if (!note || note.dotted) return false;
         if (note.triplet) return true;
@@ -1247,6 +1212,23 @@
         renderScoreStaff();
       }
 
+      // Shared YIN Cumulative Mean Normalized Difference Function (CMNDF)
+      function computeYinCmndf(buf, offset, winSize, maxTau) {
+        const cmndf = new Float32Array(maxTau + 1);
+        cmndf[0] = 1;
+        let runningSum = 0;
+        for (let tau = 1; tau <= maxTau; tau += 1) {
+          let sum = 0;
+          for (let i = 0; i < winSize; i += 1) {
+            const diff = buf[offset + i] - buf[offset + i + tau];
+            sum += diff * diff;
+          }
+          runningSum += sum;
+          cmndf[tau] = runningSum > 0 ? (sum * tau) / runningSum : 1;
+        }
+        return cmndf;
+      }
+
       // First-Dip YIN Pitch Detector (Live LCD & Instrument Tuner)
       function detectPitchYIN(buf, sampleRate, isTuner = false) {
         const minFreq = isTuner ? 38 : 80;
@@ -1256,19 +1238,7 @@
         const winSize = Math.min(1536, buf.length - maxTau - 1);
         if (winSize < 128 || maxTau <= minTau) return { freq: -1, clarity: 0 };
 
-        const cmndf = new Float32Array(maxTau + 1);
-        cmndf[0] = 1;
-        let runningSum = 0;
-        for (let tau = 1; tau <= maxTau; tau += 1) {
-          let sum = 0;
-          for (let i = 0; i < winSize; i += 1) {
-            const diff = buf[i] - buf[i + tau];
-            sum += diff * diff;
-          }
-          runningSum += sum;
-          cmndf[tau] = runningSum > 0 ? (sum * tau) / runningSum : 1;
-        }
-
+        const cmndf = computeYinCmndf(buf, 0, winSize, maxTau);
         const threshold = isTuner ? 0.14 : 0.17;
         let bestTau = -1;
         let bestVal = 1;
@@ -1298,12 +1268,10 @@
       }
 
       // ========================================================================
-      // 10ms PRECISION pYIN + CONTINUOUS PITCH HMM + ONSET/IOI ENGINE (v7.0)
+      // 10ms PRECISION pYIN + CONTINUOUS PITCH HMM + ONSET/IOI ENGINE (v7.1)
       // ========================================================================
       function resetPitchTrackerState() {
         state.gateOpen = false;
-        state.lastValidFreq = -1;
-        state.lastVoicedAtMs = 0;
       }
 
       function updateGateMarkerUI() {
@@ -1493,7 +1461,6 @@
 
             if (tunerActive) {
               const res = state.gateOpen ? detectPitchYIN(buf, ctx.sampleRate, true) : { freq: -1, clarity: 0 };
-              if (res.freq > 0) state.lastValidFreq = res.freq;
               updateTunerDisplay(res.freq, res.clarity, db);
               return;
             }
@@ -1502,12 +1469,6 @@
             const validVocal = state.gateOpen && res.freq >= 80 && res.freq <= 750 && res.clarity >= 0.70;
             const obsFreq = validVocal ? res.freq : -1;
             const obsMidiFloat = validVocal ? freqToMidiFloat(obsFreq) : -1;
-            if (validVocal) {
-              state.lastValidFreq = obsFreq;
-              state.lastVoicedAtMs = now;
-            } else if (now - state.lastVoicedAtMs > 250) {
-              state.lastValidFreq = -1;
-            }
 
             if (state.activeTab === 'detector' && !state.isCalibrating) {
               const elapsedSec = (now - state.recStartTimeMs) / 1000;
@@ -1630,19 +1591,7 @@
 
       // Multi-candidate pYIN extractor preserving harmonic/fundamental pairs for global register check
       function extractPYINCandidates(pcm, offset, winSize, minTau, maxTau, sr) {
-        const cmndf = new Float32Array(maxTau + 1);
-        cmndf[0] = 1;
-        let runningSum = 0;
-        for (let tau = 1; tau <= maxTau; tau += 1) {
-          let sum = 0;
-          for (let i = 0; i < winSize; i += 1) {
-            const diff = pcm[offset + i] - pcm[offset + i + tau];
-            sum += diff * diff;
-          }
-          runningSum += sum;
-          cmndf[tau] = runningSum > 0 ? (sum * tau) / runningSum : 1;
-        }
-
+        const cmndf = computeYinCmndf(pcm, offset, winSize, maxTau);
         const dips = [];
         for (let tau = minTau + 1; tau < maxTau; tau += 1) {
           const v = cmndf[tau];
@@ -2109,19 +2058,25 @@
         return { baseBeats: best.baseBeats, dotted: best.dotted };
       }
 
-      // Optional uniform transposition to C Major (preserves 100% of melodic intervals)
-      function transposeSegmentsToCMajor(segments) {
-        const notes = segments.filter((s) => !s.isRest);
-        if (notes.length < 3) return { segments, label: '' };
+      // Shared Krumhansl-Schmuckler Major Key Detector
+      function detectMajorKeyFromWeightedItems(items, getWeight) {
         const majorProfile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
         const hist = new Float64Array(12);
-        notes.forEach((n) => { hist[((n.midi % 12) + 12) % 12] += n.durMs; });
+        items.forEach((n) => { hist[((n.midi % 12) + 12) % 12] += getWeight(n); });
         let bestKey = 0, bestCorr = -Infinity;
         for (let k = 0; k < 12; k += 1) {
           let sum = 0;
           for (let i = 0; i < 12; i += 1) sum += hist[(i + k) % 12] * majorProfile[i];
           if (sum > bestCorr) { bestCorr = sum; bestKey = k; }
         }
+        return bestKey;
+      }
+
+      // Optional uniform transposition to C Major (preserves 100% of melodic intervals)
+      function transposeSegmentsToCMajor(segments) {
+        const notes = segments.filter((s) => !s.isRest);
+        if (notes.length < 3) return { segments, label: '' };
+        const bestKey = detectMajorKeyFromWeightedItems(notes, (n) => n.durMs);
         let shift = -bestKey;
         if (shift < -6) shift += 12;
         const shifted = segments.map((s) => (s.isRest ? s : { ...s, midi: s.midi + shift }));
@@ -2247,15 +2202,13 @@
             showToast(d.toastViterbiEmpty);
             return;
           }
-          state.undoStack.push({
+          pushUndoSnapshot({
             notes: baseNotes.map((n) => ({ ...n })),
             measureChords: baseChords,
             timeSignature: state.timeSignature,
             transposeSemitones: baseTranspose,
             title: el.scoreTitleInput.value
           });
-          if (state.undoStack.length > 30) state.undoStack.shift();
-          state.redoStack = [];
 
           if (!state.recMetronomeWasRunning && baseNotes.length === 0 && estimatedBpm) {
             setMetroBpm(estimatedBpm);
@@ -2903,6 +2856,8 @@
           const ok = await openStudioDialog({ title: d.demoBtn, message: d.confirmDiscardUnsaved });
           if (!ok) return;
         }
+        if (state.isMicRunning) stopMicrophone(false);
+        stopRawHumPlayback();
         stopScorePlayback();
         pushUndoSnapshot();
 
@@ -3008,7 +2963,7 @@
             state.chordEditorBarIdx = getMeasureIndexForNoteIndex(idx);
             const note = state.scoreNotes[idx];
             if (note && !note.isRest) playSynthVoice(midiToFreq(note.midi), 0.22, 0.16);
-            state.dragState = { idx, sysTop, startY: e.clientY, moved: false, snapshotTaken: false };
+            state.dragState = { idx, sysTop, startY: e.clientY, snapshotTaken: false };
             document.body.style.touchAction = 'none';
             renderScoreStaff();
           });
@@ -3323,6 +3278,7 @@
 
       function startScorePlayback(startIdx = 0, endIdx = state.scoreNotes.length - 1, allowRepeats = true) {
         if (!state.scoreNotes.length) { showToast(getDict().toastNoNotes); return; }
+        stopRawHumPlayback();
         stopScorePlayback();
         ensureAudioContext();
         const seq = expandPlaybackSequence(startIdx, endIdx, allowRepeats);
@@ -3398,7 +3354,7 @@
       }
 
       // ========================================================================
-      // UNDO / REDO / DRAFT / LIBRARY / AUTO-KEY / CLEANUP / TRANSPOSE
+      // UNDO / REDO / DRAFT / LIBRARY / AUTO-KEY / CLEANUP
       // ========================================================================
       function createWorkspaceSnapshot() {
         return {
@@ -3410,8 +3366,8 @@
         };
       }
 
-      function pushUndoSnapshot() {
-        state.undoStack.push(createWorkspaceSnapshot());
+      function pushUndoSnapshot(customSnap = null) {
+        state.undoStack.push(customSnap || createWorkspaceSnapshot());
         if (state.undoStack.length > 30) state.undoStack.shift();
         state.redoStack = [];
       }
@@ -3420,18 +3376,38 @@
         if (!snap) return;
         state.timeSignature = TIME_SIGNATURES[snap.timeSignature] ? snap.timeSignature : '4/4';
         state.scoreNotes = (snap.notes || []).map(normalizeNoteEvent).filter(Boolean);
-        state.measureChords = snap.measureChords
-          ? cloneMeasureChords(snap.measureChords)
-          : migrateLegacyNoteChordsToMeasureChords(snap.notes || []);
+        state.measureChords = cloneMeasureChords(snap.measureChords);
         state.transposeSemitones = snap.transposeSemitones || 0;
         el.scoreTitleInput.value = snap.title || I18N_COMMON.defaultSongTitle;
         el.scoreTimeSigSelect.value = state.timeSignature;
         el.metroTimeSigSelect.value = state.timeSignature;
         state.metroBeats = getCurrentTimeSignature().beats;
-        state.selectedNoteIndex = Math.min(state.selectedNoteIndex, state.scoreNotes.length - 1);
+        state.selectedNoteIndex = state.scoreNotes.length ? Math.max(0, Math.min(state.selectedNoteIndex, state.scoreNotes.length - 1)) : -1;
         state.lastHarmonizedMelodySig = computeScoreMelodySignature();
         syncTransposeUI();
         renderMetroBeatPads();
+        renderScoreStaff();
+      }
+
+      function resetScoreWorkspace({ keepUndo = false, resetMeta = false } = {}) {
+        stopRawHumPlayback();
+        stopScorePlayback();
+        if (keepUndo) {
+          pushUndoSnapshot();
+        } else {
+          state.undoStack = [];
+          state.redoStack = [];
+        }
+        state.scoreNotes = [];
+        state.measureChords = {};
+        state.selectedNoteIndex = -1;
+        state.isDirty = keepUndo;
+        if (resetMeta) {
+          state.loadedSongId = null;
+          state.transposeSemitones = 0;
+          el.scoreTitleInput.value = I18N_COMMON.defaultSongTitle;
+          syncTransposeUI();
+        }
         renderScoreStaff();
       }
 
@@ -3576,25 +3552,14 @@
             }
             const song = state.savedScores.find((s) => s.id === btn.getAttribute('data-lib-open'));
             if (!song) return;
+            stopRawHumPlayback();
             stopScorePlayback();
-            state.timeSignature = TIME_SIGNATURES[song.timeSignature] ? song.timeSignature : '4/4';
-            state.scoreNotes = (song.notes || []).map(normalizeNoteEvent).filter(Boolean);
-            state.measureChords = song.measureChords
-              ? cloneMeasureChords(song.measureChords)
-              : migrateLegacyNoteChordsToMeasureChords(song.notes || []);
-            state.selectedNoteIndex = state.scoreNotes.length ? 0 : -1;
             state.loadedSongId = song.id;
             state.isDirty = false;
-            state.undoStack = []; state.redoStack = [];
-            state.transposeSemitones = song.transposeSemitones || 0;
-            el.scoreTitleInput.value = song.title || I18N_COMMON.defaultSongTitle;
-            el.scoreTimeSigSelect.value = state.timeSignature;
-            el.metroTimeSigSelect.value = state.timeSignature;
-            state.metroBeats = getCurrentTimeSignature().beats;
-            state.lastHarmonizedMelodySig = computeScoreMelodySignature();
-            renderMetroBeatPads();
-            syncTransposeUI();
-            renderScoreStaff();
+            state.undoStack = [];
+            state.redoStack = [];
+            state.selectedNoteIndex = 0;
+            applyWorkspaceSnapshot(song);
             switchTab('detector');
           });
         });
@@ -3631,15 +3596,7 @@
         const d = getDict();
         const notes = state.scoreNotes.filter((n) => !n.isRest);
         if (!notes.length) { showToast(d.toastNoNotes); return; }
-        const majorProfile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-        const hist = new Float64Array(12);
-        notes.forEach((n) => { hist[((n.midi % 12) + 12) % 12] += noteToTicks(n); });
-        let bestKey = 0, bestCorr = -Infinity;
-        for (let k = 0; k < 12; k += 1) {
-          let sum = 0;
-          for (let i = 0; i < 12; i += 1) sum += hist[(i + k) % 12] * majorProfile[i];
-          if (sum > bestCorr) { bestCorr = sum; bestKey = k; }
-        }
+        const bestKey = detectMajorKeyFromWeightedItems(notes, noteToTicks);
         pushUndoSnapshot();
         state.transposeSemitones = bestKey;
         const ks = getCurrentKeySignature();
@@ -3872,7 +3829,7 @@
               timeSignature: TIME_SIGNATURES[raw.timeSignature] ? raw.timeSignature : '4/4',
               transposeSemitones: raw.transposeSemitones || 0,
               notes: raw.notes.map(normalizeNoteEvent).filter(Boolean),
-              measureChords: raw.measureChords ? cloneMeasureChords(raw.measureChords) : migrateLegacyNoteChordsToMeasureChords(raw.notes)
+              measureChords: cloneMeasureChords(raw.measureChords)
             });
             count += 1;
           });
@@ -4153,13 +4110,7 @@
           const d = getDict();
           const ok = await openStudioDialog({ title: d.del, message: d.confirmDiscardUnsaved });
           if (!ok) return;
-          stopScorePlayback();
-          pushUndoSnapshot();
-          state.scoreNotes = [];
-          state.measureChords = {};
-          state.selectedNoteIndex = -1;
-          state.isDirty = true;
-          renderScoreStaff();
+          resetScoreWorkspace({ keepUndo: true, resetMeta: false });
         });
         el.scoreTitleInput.addEventListener('input', () => {
           state.isDirty = true;
@@ -4306,18 +4257,7 @@
             const ok = await openStudioDialog({ title: d.newBtn, message: d.confirmDiscardUnsaved });
             if (!ok) return;
           }
-          stopScorePlayback();
-          state.scoreNotes = [];
-          state.measureChords = {};
-          state.selectedNoteIndex = -1;
-          state.loadedSongId = null;
-          state.isDirty = false;
-          state.undoStack = [];
-          state.redoStack = [];
-          state.transposeSemitones = 0;
-          el.scoreTitleInput.value = I18N_COMMON.defaultSongTitle;
-          syncTransposeUI();
-          renderScoreStaff();
+          resetScoreWorkspace({ keepUndo: false, resetMeta: true });
           switchTab('detector');
         });
         el.librarySaveCurrentBtn.addEventListener('click', saveCurrentScoreToStorage);
